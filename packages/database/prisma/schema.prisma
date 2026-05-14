@@ -1,0 +1,75 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ProjectStatus {
+  HEALTHY
+  WARNING
+  CRITICAL
+  UNKNOWN
+}
+
+enum CheckStatus {
+  SUCCESS
+  FAILED
+  TIMEOUT
+}
+
+model Project {
+  id             String        @id @default(cuid())
+  name           String
+  clientName     String?
+  environment    String        @default("production")
+  baseUrl        String
+  healthCheckUrl String
+  ownerName      String?
+  ownerEmail     String?
+  status         ProjectStatus @default(UNKNOWN)
+  isActive       Boolean       @default(true)
+
+  checks         HealthCheck[]
+  incidents      Incident[]
+
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model HealthCheck {
+  id             String      @id @default(cuid())
+  projectId      String
+  project        Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  status         CheckStatus
+  statusCode     Int?
+  responseTimeMs Int?
+  message        String?
+
+  checkedAt      DateTime    @default(now())
+
+  @@index([projectId, checkedAt])
+}
+
+model Incident {
+  id          String    @id @default(cuid())
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  title       String
+  description String?
+  severity    String
+  startedAt   DateTime  @default(now())
+  resolvedAt  DateTime?
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
